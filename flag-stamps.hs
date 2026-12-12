@@ -45,7 +45,7 @@ handles = (id <> (W.translate (unit _x ^* (flagDims ^. _x)))) handle
 
 makeStamp :: W.Solid -> W.Solid
 makeStamp stampShape = 
-    let base = W.box (flagDims & _z .~ 4)
+    let base = W.box (flagDims & _z .~ 5)
             & W.roundConditionalFillet (W.whenEndpointsNearlyEqual _xy 2)
     in base <> stampShape <> handles
 
@@ -58,8 +58,7 @@ flagStampGuide =
             & W.roundConditionalFillet (W.whenEndpointsNearlyEqual _xy 2)
         in outer `W.difference` (hole <> W.offset 0.25 handles)
 
-
-main = do 
+writeWelshFlag = do
     Just flagDoc <- Svg.loadSvgFile "wales-thick.svg"
     let dragonInner = getPaths flagDoc "inner"
         dragonOuter = getPaths flagDoc "outer"
@@ -76,4 +75,19 @@ main = do
     W.writeSTL 0.05 "flag-stamp-background.stl" (makeStamp field)
     W.writeSTL 0.05 "flag-stamp-guide.stl" flagStampGuide
 
+writeTree = do 
+    Just treeDoc <- Svg.loadSvgFile "christmas-tree.svg"
+    let rotate = fmap (W.mirror2D (unit _y) . W.rotate2D (-pi/2))
+        treeOuter = rotate $ getPaths treeDoc "outer"
+        treeOuterHoles = rotate $ getPaths treeDoc "outerHoles"
+        treeGreen = rotate $ getPaths treeDoc "tree"
+        treeRed = rotate $ getPaths treeDoc "decorations"
+        treeOutline = combinePaths treeOuter (treeGreen <> treeRed <> treeOuterHoles)
+       
+    W.writeSTL 0.05 "tree-stamp-outline.stl" (makeStamp treeOutline)
+    W.writeSTL 0.05 "tree-stamp-green.stl" (makeStamp (combinePaths treeGreen []))
+    W.writeSTL 0.05 "tree-stamp-red.stl" (makeStamp (combinePaths treeRed []))
 
+main = do
+    -- writeWelshFlag
+    writeTree
