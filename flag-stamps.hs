@@ -88,6 +88,20 @@ writeTree = do
     W.writeSTL 0.05 "tree-stamp-green.stl" (makeStamp (combinePaths treeGreen []))
     W.writeSTL 0.05 "tree-stamp-red.stl" (makeStamp (combinePaths treeRed []))
 
+
+writeGift = do 
+    Just treeDoc <- Svg.loadSvgFile "gift.svg"
+    let rotate = fmap (W.mirror2D (unit _y) . W.rotate2D (-pi/2))
+        outline = rotate $ getPaths treeDoc "outline"
+        box = rotate $ getPaths treeDoc "box"
+        ribbon = rotate $ getPaths treeDoc "ribbon"
+        shapeOutline = combinePaths outline (box <> ribbon)
+       
+    W.writeSTL 0.05 "gift-stamp-outline.stl" (makeStamp shapeOutline)
+    W.writeSTL 0.05 "gift-stamp-green.stl" (makeStamp (combinePaths box []))
+    W.writeSTL 0.05 "gift-stamp-red.stl" (makeStamp (combinePaths ribbon []))
+
 main = do
     -- writeWelshFlag
-    writeTree
+    -- writeTree
+    writeGift
