@@ -14,6 +14,7 @@ module Main where
 import qualified Waterfall as W
 import Waterfall.SVG.FromSVG (parsePath, convertPathCommands)
 import Data.Foldable (fold, foldl', find)
+import Control.Monad (forM_)
 import Control.Lens ((^.), (.~), (%~), (&)) 
 import Linear hiding (outer)
 import qualified Graphics.Svg as Svg
@@ -31,6 +32,12 @@ flagDims :: V3 Double
 flagDims = V3 80 48 7 -- * (V3 1.5 1.5 1) 
 
 parseAndCombine = fmap (W.uScale2D 0.1) . fold . parsePath
+
+xor a b = (a `W.difference` b) <> (b `W.difference` a)
+
+combinePaths' :: [W.Path2D]  -> W.Solid
+combinePaths' = 
+    foldl1 xor . fmap (W.prism (flagDims ^. _z) . W.makeShape)
 
 combinePaths :: [W.Path2D] -> [W.Path2D] -> W.Solid
 combinePaths outerPaths holePaths = 
@@ -101,7 +108,15 @@ writeGift = do
     W.writeSTL 0.05 "gift-stamp-green.stl" (makeStamp (combinePaths box []))
     W.writeSTL 0.05 "gift-stamp-red.stl" (makeStamp (combinePaths ribbon []))
 
+
+writeRobin = do 
+    Just doc <- Svg.loadSvgFile "robin.svg"
+    let cols = ["black", "green", "red", "brown"]
+    forM_ cols $ \col ->
+        W.writeSTL 0.05 ("robin-stamp-" <> col <> ".stl") (makeStamp $ combinePaths' (getPaths doc col))   
+
 main = do
     -- writeWelshFlag
     -- writeTree
-    writeGift
+    -- writeGift
+    writeRobin
