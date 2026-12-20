@@ -19,6 +19,9 @@ import Control.Lens ((^.), (.~), (%~), (&))
 import Linear hiding (outer)
 import qualified Graphics.Svg as Svg
 
+writeOutput :: FilePath -> W.Solid -> IO ()
+writeOutput path solid = W.writeSTL 0.05 ("output/" <> path) $ solid
+
 getPaths :: Svg.Document -> String -> [W.Path2D]
 getPaths doc shapeId = 
     let elements = doc ^. Svg.elements
@@ -66,7 +69,7 @@ flagStampGuide =
         in outer `W.difference` (hole <> W.offset 0.25 handles)
 
 writeWelshFlag = do
-    Just flagDoc <- Svg.loadSvgFile "wales-thick.svg"
+    Just flagDoc <- Svg.loadSvgFile "svgs/wales-thick.svg"
     let dragonInner = getPaths flagDoc "inner"
         dragonOuter = getPaths flagDoc "outer"
         dragonOuterHoles = getPaths flagDoc "outerHoles"
@@ -77,13 +80,13 @@ writeWelshFlag = do
             & W.translate (flagDims ^* 0.5 & _xz .~ zero)
             & (`W.difference` outer')
 
-    W.writeSTL 0.05 "flag-stamp-outline.stl" (makeStamp outer)
-    W.writeSTL 0.05 "flag-stamp-outer.stl" (makeStamp outer')
-    W.writeSTL 0.05 "flag-stamp-background.stl" (makeStamp field)
-    W.writeSTL 0.05 "flag-stamp-guide.stl" flagStampGuide
+    writeOutput "flag-stamp-outline.stl" (makeStamp outer)
+    writeOutput "flag-stamp-outer.stl" (makeStamp outer')
+    writeOutput "flag-stamp-background.stl" (makeStamp field)
+    writeOutput "flag-stamp-guide.stl" flagStampGuide
 
 writeTree = do 
-    Just treeDoc <- Svg.loadSvgFile "christmas-tree.svg"
+    Just treeDoc <- Svg.loadSvgFile "svgs/christmas-tree.svg"
     let rotate = fmap (W.mirror2D (unit _y) . W.rotate2D (-pi/2))
         treeOuter = rotate $ getPaths treeDoc "outer"
         treeOuterHoles = rotate $ getPaths treeDoc "outerHoles"
@@ -91,32 +94,37 @@ writeTree = do
         treeRed = rotate $ getPaths treeDoc "decorations"
         treeOutline = combinePaths treeOuter (treeGreen <> treeRed <> treeOuterHoles)
        
-    W.writeSTL 0.05 "tree-stamp-outline.stl" (makeStamp treeOutline)
-    W.writeSTL 0.05 "tree-stamp-green.stl" (makeStamp (combinePaths treeGreen []))
-    W.writeSTL 0.05 "tree-stamp-red.stl" (makeStamp (combinePaths treeRed []))
+    writeOutput "tree-stamp-outline.stl" (makeStamp treeOutline)
+    writeOutput "tree-stamp-green.stl" (makeStamp (combinePaths treeGreen []))
+    writeOutput "tree-stamp-red.stl" (makeStamp (combinePaths treeRed []))
 
 
 writeGift = do 
-    Just treeDoc <- Svg.loadSvgFile "gift.svg"
+    Just treeDoc <- Svg.loadSvgFile "svgs/gift.svg"
     let rotate = fmap (W.mirror2D (unit _y) . W.rotate2D (-pi/2))
         outline = rotate $ getPaths treeDoc "outline"
         box = rotate $ getPaths treeDoc "box"
         ribbon = rotate $ getPaths treeDoc "ribbon"
         shapeOutline = combinePaths outline (box <> ribbon)
        
-    W.writeSTL 0.05 "gift-stamp-outline.stl" (makeStamp shapeOutline)
-    W.writeSTL 0.05 "gift-stamp-green.stl" (makeStamp (combinePaths box []))
-    W.writeSTL 0.05 "gift-stamp-red.stl" (makeStamp (combinePaths ribbon []))
+    writeOutput "gift-stamp-outline.stl" (makeStamp shapeOutline)
+    writeOutput "gift-stamp-green.stl" (makeStamp (combinePaths box []))
+    writeOutput "gift-stamp-red.stl" (makeStamp (combinePaths ribbon []))
 
 
 writeRobin = do 
     Just doc <- Svg.loadSvgFile "robin.svg"
     let cols = ["black", "green", "red", "brown"]
     forM_ cols $ \col ->
-        W.writeSTL 0.05 ("robin-stamp-" <> col <> ".stl") (makeStamp $ combinePaths' (getPaths doc col))   
+        writeOutput ("robin-stamp-" <> col <> ".stl") (makeStamp $ combinePaths' (getPaths doc col))   
+        
+writeMerryChristmas = do 
+    Just doc <- Svg.loadSvgFile "svgs/merry-christmas.svg"
+    writeOutput ("merry-christmas.stl") (makeStamp $ combinePaths' (getPaths doc "text"))   
 
 main = do
-    -- writeWelshFlag
-    -- writeTree
-    -- writeGift
+    writeWelshFlag
+    writeTree
+    writeGift
     writeRobin
+    writeMerryChristmas
